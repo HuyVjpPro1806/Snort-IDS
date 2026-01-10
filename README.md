@@ -1,4 +1,4 @@
-<img width="483" height="55" alt="image" src="https://github.com/user-attachments/assets/999eca01-4db1-467a-8c36-022a4a81d8a1" /># Snort IDS with Cyber Kill Chain Detection
+# Snort IDS with Cyber Kill Chain Detection
 
 > **Implementation of a Network Intrusion Detection System (NIDS) using Snort to detect a multi-stage Cyber Kill Chain attack scenario on Linux environment.**
 
@@ -178,8 +178,8 @@ alert tcp $HOME_NET 1024: -> $EXTERNAL_NET 1024: (msg:"CRITICAL - C2 Beaconing f
 ```
 ## Authors:
 
-#### Tran Nguyen Nhat Huy 
-
 #### Do Doan Duy Hoang
+
+#### Tran Nguyen Nhat Huy 
 
 University of Technology and Education HCMC - Faculty of Information Technology
