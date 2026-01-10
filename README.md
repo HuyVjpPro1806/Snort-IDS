@@ -6,13 +6,13 @@
 ![Snort Version](https://img.shields.io/badge/Snort-2.9.x-blue)
 ![Platform](https://img.shields.io/badge/Platform-Ubuntu%20%7C%20Kali%20%7C%20Metasploitable-orange)
 
-## 📋 Project Overview
+## Project Overview
 
 This project demonstrates the deployment and configuration of **Snort IDS** to detect sophisticated attack vectors. Unlike traditional signature-based detection, this project focuses on **Event Correlation** and **Behavioral Analysis** to monitor a complete attack lifecycle—from initial reconnaissance to persistence.
 
 The system is tested against a 5-stage attack scenario involving Web Application attacks, Privilege Escalation, and C2 Beaconing.
 
-## 🏗️ Network Topology
+## Network Topology
 
 The lab environment consists of three virtual machines:
 
@@ -22,23 +22,40 @@ The lab environment consists of three virtual machines:
 | **IDS** | Ubuntu Server | `192.168.253.153` | Runs Snort 2.9 in NIDS mode with custom rules. |
 | **Victim** | Metasploitable 2 | `192.168.253.157` | Vulnerable target hosting DVWA and vsftpd 2.3.4. |
 
-## 🛡️ Key Features
+## Key Features
 
 * **Flowbits Correlation:** Links separate events (Reconnaissance + Exploit) to reduce false positives and identify confirmed attacks.
 * **Behavioral Analysis:** Detects Data Exfiltration based on traffic direction and payload size, not just signatures.
 * **Thresholding:** Identifies C2 Beaconing (Persistence) by analyzing connection frequency.
 * **Protocol Analysis:** Deep packet inspection of FTP and HTTP traffic.
 
-## ⚔️ Attack Scenarios & Detection Logic
+## Attack Scenarios & Detection Logic
 
 This project simulates and detects a **5-Stage Cyber Kill Chain**:
 
 ### Stage 1: Web Reconnaissance
 * **Attack:** Attacker views the source code of the web application (`view_source.php`) to find logic errors.
+
+    <img width="427" height="362" alt="image" src="https://github.com/user-attachments/assets/1609350e-5171-45f0-961d-4a0cbc2c61e4" />
+
+
 * **Detection:** Snort flags the IP and sets a `flowbit` tag (`host.viewed_source`) to mark it as suspicious.
 
+    <img width="499" height="34" alt="image" src="https://github.com/user-attachments/assets/b0e43062-4034-4223-b3ce-4f6df08e4eef" />
+  
 ### Stage 2: Initial Access (Command Injection)
 * **Attack:** Exploiting Command Injection vulnerability in DVWA to gain a reverse shell (`www-data`).
+  
+      Listen on port 4444
+    <img width="243" height="69" alt="image" src="https://github.com/user-attachments/assets/4546922c-4a6a-4263-a1f5-ec6a18e53fe5" />
+
+      Payload injection
+    <img width="363" height="61" alt="image" src="https://github.com/user-attachments/assets/e134d87b-fcba-4f26-bdb6-d43f4db2caad" />
+
+      Successful Reverse Shell Connection
+    <img width="391" height="79" alt="image" src="https://github.com/user-attachments/assets/a3e89198-df30-4529-8542-d5d78401ed22" />
+
+
 * **Detection:** A **CRITICAL** alert is triggered ONLY if the attack comes from an IP previously tagged in Stage 1.
 * *Technique:* `flowbits:isset,host.viewed_source`
 
