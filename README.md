@@ -1,4 +1,4 @@
-# Snort IDS with Cyber Kill Chain Detection
+<img width="483" height="55" alt="image" src="https://github.com/user-attachments/assets/999eca01-4db1-467a-8c36-022a4a81d8a1" /># Snort IDS with Cyber Kill Chain Detection
 
 > **Implementation of a Network Intrusion Detection System (NIDS) using Snort to detect a multi-stage Cyber Kill Chain attack scenario on Linux environment.**
 
@@ -35,43 +35,119 @@ This project simulates and detects a **5-Stage Cyber Kill Chain**:
 
 ### Stage 1: Web Reconnaissance
 * **Attack:** Attacker views the source code of the web application (`view_source.php`) to find logic errors.
-
-    <img width="427" height="362" alt="image" src="https://github.com/user-attachments/assets/1609350e-5171-45f0-961d-4a0cbc2c61e4" />
-
+  > ![Stage 1 Attack](images/image1.png)
 
 * **Detection:** Snort flags the IP and sets a `flowbit` tag (`host.viewed_source`) to mark it as suspicious.
-
-    <img width="499" height="34" alt="image" src="https://github.com/user-attachments/assets/b0e43062-4034-4223-b3ce-4f6df08e4eef" />
+  * **Rule Setup:**
   
+    ![Stage 1 Setup](images/image0.png)
+  * **Displayed Results:**
+  
+    ![Stage 1 Result](images/image2.png)
+
 ### Stage 2: Initial Access (Command Injection)
 * **Attack:** Exploiting Command Injection vulnerability in DVWA to gain a reverse shell (`www-data`).
+
+  **1. Listener Setup (Port 4444):**
+  > ![Stage 2 Listen](images/image3.png)
+
+  **2. Payload Injection:**
+  > ![Stage 2 Payload](images/image4.png)
+
+  **3. Reverse Shell Established:**
+  > ![Stage 2 Connection](images/image5.png)
+  > ![Stage 2 Result](images/image7.png)
+  *(The Kali machine received the shell with www-data privileges)*
+
+* **Detection:** A **CRITICAL** alert is triggered **ONLY** if the attack comes from an IP previously tagged in Stage 1.
+  * **Rule Setup:**
   
-      Listen on port 4444
-    <img width="243" height="69" alt="image" src="https://github.com/user-attachments/assets/4546922c-4a6a-4263-a1f5-ec6a18e53fe5" />
+    ![Stage 2 Setup](images/image6.png)
+  * **Displayed Results:**
+  
+    ![Stage 2 Alert](images/image8.png)
 
-      Payload injection
-    <img width="363" height="61" alt="image" src="https://github.com/user-attachments/assets/e134d87b-fcba-4f26-bdb6-d43f4db2caad" />
-
-      Successful Reverse Shell Connection
-    <img width="391" height="79" alt="image" src="https://github.com/user-attachments/assets/a3e89198-df30-4529-8542-d5d78401ed22" />
-
-
-* **Detection:** A **CRITICAL** alert is triggered ONLY if the attack comes from an IP previously tagged in Stage 1.
-* *Technique:* `flowbits:isset,host.viewed_source`
+* **Technique:** `flowbits:isset,host.viewed_source`
 
 ### Stage 3: Privilege Escalation
 * **Attack:** Exploiting `vsftpd 2.3.4` backdoor to gain **root** access.
-* **Detection:** 1.  Detects the malicious smiley face `:)` in the USER command (Intent).
-    2.  Detects the successful connection to backdoor port `6200` (Compromise Confirmation).
+
+  **Internal Reconnaissance:**
+  > ![Stage 3 Recon](images/image9.png)
+  *(Scan results confirm the existence of vsftpd 2.3.4)*
+
+  **3.1. Triggering the Backdoor (The Intent):**
+  > ![Stage 3 Trigger](images/image10.png)
+  *(Attacker sends malicious `USER user:)` via Telnet to port 21)*
+
+  **3.2. Establishing Connection (The Compromise):**
+  > ![Stage 3 Connect](images/image11.png)
+  *(Attacker connects to the newly opened backdoor port 6200)*
+
+* **Detection Logic (Layered Defense):**
+  * **Rule 3.1 (Intent Detection):** Detects the signature `:)` in FTP traffic using Regex (`pcre`).
+    * *Significance:* Early warning of an exploitation attempt.
+    ![Stage 3.1 Rule](images/image12.png)
+
+  * **Rule 3.2 (Success Confirmation):** Detects the TCP flow to the non-standard port `6200`.
+    * *Significance:* Confirms the host is compromised and the attacker has root access.
+    ![Stage 3.2 Rule](images/image13.png)
+
+  * **Final Result:** The Snort IDS system generated two separate alerts in the exact sequence of the attack.
+
+    ![Stage 3 Alerts](images/image15.png)
+
+* **Technique:** `pcre` (Regex) & Port Monitoring
 
 ### Stage 4: Data Exfiltration
 * **Attack:** Stealing `/etc/passwd` and sending it to the attacker via netcat on port `8888`.
+
+  **1. Attacker Setup (Listener):**
+  > ![Stage 4 Listener](images/image16.png)
+  *(The attacker's machine is listening on port 8888)*
+
+  **2. Execution (Data Transfer):**
+  > ![Stage 4 Execution](images/image17.png)
+  *(Reading `/etc/passwd` and redirecting it to netcat connection)*
+
+  **3. Exfiltration Success:**
+  > ![Stage 4 Success](images/image19.png)
+  *(The file `received_passwd.txt` has been successfully created with stolen content)*
+
 * **Detection:** Triggers when a local host initiates an outbound connection to a high port with a large payload size (`dsize:>100`).
+
+  * **Rule Setup:**
+    
+    ![Stage 4 Rule](images/image18.png)
+
+  * **Displayed Results:**
+    
+    ![Stage 4 Alert](images/image20.png)
 
 ### Stage 5: Persistence (C2 Beaconing)
 * **Attack:** A Cron job creates a reverse shell to the attacker every minute on port `9001`.
+
+  **1. Attacker Setup (Listener):**
+  > ![Stage 5 Listener](images/image21.png)
+  *(Open a listener on port 9001)*
+
+  **2. Execution (Cron Job Creation):**
+  > ![Stage 5 Cronjob](images/image22.png)
+  *(Create a cron job that runs every minute, connecting to port 9001)*
+
+  **3. Persistence Established:**
+  > ![Stage 5 Shell](images/image24.png)
+  *(Approximately one minute later, the terminal receives a shell connection with root privileges)*
+
 * **Detection:** Uses `threshold` to detect periodic outbound connections, identifying the heartbeat of a C2 channel.
 
+  * **Rule Setup:**
+    
+    ![Stage 5 Rule](images/image23.png)
+
+  * **Displayed Results:**
+    
+    ![Stage 5 Alert](images/image25.png)
 ## 📝 Custom Rules Snippet
 
 Below are examples of the advanced rules used in `local.rules`:
